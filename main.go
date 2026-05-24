@@ -1,0 +1,46 @@
+package main
+
+import (
+	"encoding/json"
+	"log"
+	"net/http"
+	"os"
+)
+
+type Server struct {
+	storage *Data
+}
+
+func (s *Server) CreateTaskHandler(w http.ResponseWriter, r *http.Request) {
+	var payload Task
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		http.Error(w, "Invalid request payload", http.StatusBadRequest)
+		return
+	}
+	log.Printf("Received task creation request: %+v", payload)
+	response, err := s.storage.Create(NewTask(payload.Content, payload.Source))
+	if err != nil {
+		http.Error(w, "Failed to create task", http.StatusInternalServerError)
+		return
+	}
+	log.Printf("Task created successfully: %+v", response)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader((http.StatusCreated))
+	json.NewEncoder(w).Encode(response)
+}
+
+func main() {
+	db, err := NewDatabase("tasks.db")
+	if err != nil {
+		log.Fatal(err)
+	}
+	server := &Server{storage: db}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/post/tasks", server.CreateTaskHandler)
+	if port := os.Getenv("PORT"); port != "" {
+		log.Printf("Using port from environment variable: %s", port)
+		http.ListenAndServe(":"+port, mux)
+	} else {
+		http.ListenAndServe(":8080", mux)
+	}
+}
