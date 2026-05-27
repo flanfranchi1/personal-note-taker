@@ -30,7 +30,7 @@ func (s *Server) CreateTaskHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-	db, err := NewDatabase("tasks.db")
+	db, err := NewDatabase("/data/tasks.db")
 	if err != nil {
 		log.Fatal(err)
 	}
