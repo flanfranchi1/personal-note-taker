@@ -15,7 +15,12 @@ type Task struct {
 }
 
 type TaskRepository interface {
+	FindAll() ([]*Task, error)
+	FindByID(string) (*Task, error)
 	Create(*Task) (*Task, error)
+	Remove(string) error
+	Update(*Task) (*Task, error)
+	Delete(string) error
 }
 
 func NewTask(content string, source *string) *Task {

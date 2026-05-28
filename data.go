@@ -34,6 +34,35 @@ func NewDatabase(dbPath string) (*Data, error) {
 	return &Data{db: *db}, nil
 }
 
+func (d *Data) FindAll() ([]*Task, error) {
+	rows, err := d.db.Query("SELECT id, content, state, source, created_at, updated_at, completed_at FROM tasks")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var source sql.NullString
+	var updatedAt sql.NullTime
+	var completedAt sql.NullTime
+	taskList := make([]*Task, 0)
+	for rows.Next() {
+		t := new(Task)
+		if err := rows.Scan(&t.ID, &t.Content, &t.State, &source, &t.CreatedAt, &updatedAt, &completedAt); err != nil {
+			return nil, err
+		}
+		if source.Valid {
+			t.Source = &source.String
+		}
+		if updatedAt.Valid {
+			t.UpdatedAt = &updatedAt.Time
+		}
+		if completedAt.Valid {
+			t.CompletedAt = &completedAt.Time
+		}
+		taskList = append(taskList, t)
+	}
+	return taskList, nil
+}
+
 func (d *Data) Create(t *Task) (*Task, error) {
 	statement := `INSERT INTO tasks (content, state, source, created_at) VALUES (?, ?, ?, ?);`
 	result, err := d.db.Exec(statement, t.Content, t.State, t.Source, t.CreatedAt)

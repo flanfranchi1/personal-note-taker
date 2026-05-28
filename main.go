@@ -25,8 +25,18 @@ func (s *Server) CreateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	log.Printf("Task created successfully: %+v", response)
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader((http.StatusCreated))
+	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(response)
+}
+
+func (s *Server) GetTasksHandler(w http.ResponseWriter, r *http.Request) {
+	tasks, err := s.storage.FindAll()
+	if err != nil {
+		http.Error(w, "Failed to retrieve tasks", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(tasks)
 }
 
 func main() {
@@ -36,7 +46,8 @@ func main() {
 	}
 	server := &Server{storage: db}
 	mux := http.NewServeMux()
-	mux.HandleFunc("/post/tasks", server.CreateTaskHandler)
+	mux.HandleFunc("POST /tasks", server.CreateTaskHandler)
+	mux.HandleFunc("GET /tasks", server.GetTasksHandler)
 	if port := os.Getenv("PORT"); port != "" {
 		log.Printf("Using port from environment variable: %s", port)
 		http.ListenAndServe(":"+port, mux)
