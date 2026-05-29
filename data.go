@@ -8,7 +8,7 @@ import (
 )
 
 type Data struct {
-	db sql.DB
+	db *sql.DB
 }
 
 func NewDatabase(dbPath string) (*Data, error) {
@@ -31,7 +31,7 @@ func NewDatabase(dbPath string) (*Data, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Data{db: *db}, nil
+	return &Data{db: db}, nil
 }
 
 func (d *Data) FindAll() ([]*Task, error) {
@@ -40,27 +40,28 @@ func (d *Data) FindAll() ([]*Task, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	var source sql.NullString
-	var updatedAt sql.NullTime
-	var completedAt sql.NullTime
 	taskList := make([]*Task, 0)
+
 	for rows.Next() {
-		t := new(Task)
-		if err := rows.Scan(&t.ID, &t.Content, &t.State, &source, &t.CreatedAt, &updatedAt, &completedAt); err != nil {
+		t, err := d.fromDataToTask(rows)
+		if err != nil {
 			return nil, err
-		}
-		if source.Valid {
-			t.Source = &source.String
-		}
-		if updatedAt.Valid {
-			t.UpdatedAt = &updatedAt.Time
-		}
-		if completedAt.Valid {
-			t.CompletedAt = &completedAt.Time
 		}
 		taskList = append(taskList, t)
 	}
 	return taskList, nil
+}
+
+func (d *Data) FindByID(id string) (*Task, error) {
+	row, err := d.db.Query("SELECT id, content, state, source, created_at, updated_at, completed_at FROM tasks WHERE id = ?", id)
+	if err != nil {
+		return nil, err
+	}
+	defer row.Close()
+	if row.Next() {
+		return d.fromDataToTask(row)
+	}
+	return nil, nil
 }
 
 func (d *Data) Create(t *Task) (*Task, error) {
@@ -74,5 +75,26 @@ func (d *Data) Create(t *Task) (*Task, error) {
 		return nil, err
 	}
 	t.ID = strconv.FormatInt(id, 10)
+	return t, nil
+}
+
+func (d *Data) fromDataToTask(row *sql.Rows) (*Task, error) {
+	var source sql.NullString
+	var updatedAt sql.NullTime
+	var completedAt sql.NullTime
+
+	t := new(Task)
+	if err := row.Scan(&t.ID, &t.Content, &t.State, &source, &t.CreatedAt, &updatedAt, &completedAt); err != nil {
+		return nil, err
+	}
+	if source.Valid {
+		t.Source = &source.String
+	}
+	if updatedAt.Valid {
+		t.UpdatedAt = &updatedAt.Time
+	}
+	if completedAt.Valid {
+		t.CompletedAt = &completedAt.Time
+	}
 	return t, nil
 }

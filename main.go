@@ -39,6 +39,21 @@ func (s *Server) GetTasksHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(tasks)
 }
 
+func (s *Server) FindByIDHandler(w http.ResponseWriter, r *http.Request) {
+	id := r.URL.Path[len("/tasks/"):]
+	task, err := s.storage.FindByID(id)
+	if err != nil {
+		http.Error(w, "Failed to retrieve task", http.StatusInternalServerError)
+		return
+	}
+	if task == nil {
+		http.Error(w, "Task not found", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(task)
+}
+
 func main() {
 	db, err := NewDatabase("/data/tasks.db")
 	if err != nil {
@@ -48,6 +63,7 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /tasks", server.CreateTaskHandler)
 	mux.HandleFunc("GET /tasks", server.GetTasksHandler)
+	mux.HandleFunc("GET /tasks/{id}", server.FindByIDHandler)
 	if port := os.Getenv("PORT"); port != "" {
 		log.Printf("Using port from environment variable: %s", port)
 		http.ListenAndServe(":"+port, mux)
