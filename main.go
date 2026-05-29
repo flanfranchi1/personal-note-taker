@@ -54,6 +54,27 @@ func (s *Server) FindByIDHandler(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(task)
 }
 
+func (s *Server) UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
+	id := r.URL.Path[len("/tasks/"):]
+	var payload UpdateTaskPayload
+	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+		http.Error(w, "Invalid request payload", http.StatusBadRequest)
+		return
+	}
+	log.Printf("Received task update request for ID %s: %+v", id, payload)
+	response, err := s.storage.Update(id, payload)
+	if err != nil {
+		http.Error(w, "Failed to update task", http.StatusInternalServerError)
+		return
+	}
+	if response == nil {
+		http.Error(w, "Task not found", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(response)
+}
+
 func main() {
 	db, err := NewDatabase("/data/tasks.db")
 	if err != nil {
@@ -64,6 +85,7 @@ func main() {
 	mux.HandleFunc("POST /tasks", server.CreateTaskHandler)
 	mux.HandleFunc("GET /tasks", server.GetTasksHandler)
 	mux.HandleFunc("GET /tasks/{id}", server.FindByIDHandler)
+	mux.HandleFunc("PATCH /tasks/{id}", server.UpdateTaskHandler)
 	if port := os.Getenv("PORT"); port != "" {
 		log.Printf("Using port from environment variable: %s", port)
 		http.ListenAndServe(":"+port, mux)

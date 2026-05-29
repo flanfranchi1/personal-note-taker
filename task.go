@@ -19,8 +19,14 @@ type TaskRepository interface {
 	FindByID(string) (*Task, error)
 	Create(*Task) (*Task, error)
 	Remove(string) error
-	Update(*Task) (*Task, error)
+	Update(string, *Task) (*Task, error)
 	Delete(string) error
+}
+
+type UpdateTaskPayload struct {
+	Content *string `json:"content,omitempty"`
+	State   *string `json:"state,omitempty"`
+	Source  *string `json:"source,omitempty"`
 }
 
 func NewTask(content string, source *string) *Task {

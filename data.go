@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"strconv"
+	"time"
 
 	_ "modernc.org/sqlite"
 )
@@ -76,6 +77,15 @@ func (d *Data) Create(t *Task) (*Task, error) {
 	}
 	t.ID = strconv.FormatInt(id, 10)
 	return t, nil
+}
+
+func (d *Data) Update(id string, payload UpdateTaskPayload) (*Task, error) {
+	statement := `UPDATE tasks SET content = COALESCE(?, content), state = COALESCE(?, state), source = COALESCE(?, source), updated_at = ? WHERE id = ?;`
+	_, err := d.db.Exec(statement, payload.Content, payload.State, payload.Source, time.Now(), id)
+	if err != nil {
+		return nil, err
+	}
+	return d.FindByID(id)
 }
 
 func (d *Data) fromDataToTask(row *sql.Rows) (*Task, error) {
