@@ -15,6 +15,7 @@ Built in Go to support:
 - SQLite
 - Fly.io
 - Tasker integration
+- Bash + Zenity + Gnome Shortcuts to capture notes on desktop
 
 ## Current Status
 
