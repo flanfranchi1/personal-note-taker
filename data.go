@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"fmt"
 	"strconv"
 	"time"
 
@@ -26,7 +27,8 @@ func NewDatabase(dbPath string) (*Data, error) {
 		source TEXT,
 		created_at DATETIME NOT NULL,
 		updated_at DATETIME,
-		completed_at DATETIME
+		completed_at DATETIME,
+		deleted_at DATETIME
 	);`
 	_, err = db.Exec(statement)
 	if err != nil {
@@ -36,7 +38,7 @@ func NewDatabase(dbPath string) (*Data, error) {
 }
 
 func (d *Data) FindAll() ([]*Task, error) {
-	rows, err := d.db.Query("SELECT id, content, state, source, created_at, updated_at, completed_at FROM tasks")
+	rows, err := d.db.Query("SELECT id, content, state, source, created_at, updated_at, completed_at, deleted_at FROM tasks")
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +56,7 @@ func (d *Data) FindAll() ([]*Task, error) {
 }
 
 func (d *Data) FindByID(id string) (*Task, error) {
-	row, err := d.db.Query("SELECT id, content, state, source, created_at, updated_at, completed_at FROM tasks WHERE id = ?", id)
+	row, err := d.db.Query("SELECT id, content, state, source, created_at, updated_at, completed_at, deleted_at FROM tasks WHERE id = ?", id)
 	if err != nil {
 		return nil, err
 	}
@@ -80,21 +82,34 @@ func (d *Data) Create(t *Task) (*Task, error) {
 }
 
 func (d *Data) Update(id string, payload UpdateTaskPayload) (*Task, error) {
-	statement := `UPDATE tasks SET content = COALESCE(?, content), state = COALESCE(?, state), source = COALESCE(?, source), updated_at = ? WHERE id = ?;`
-	_, err := d.db.Exec(statement, payload.Content, payload.State, payload.Source, time.Now(), id)
+	statement := `UPDATE tasks SET content = COALESCE(?, content), state = COALESCE(?, state), source = COALESCE(?, source), updated_at = ?, deleted_at = COALESCE(?, deleted_at) WHERE id = ?;`
+	_, err := d.db.Exec(statement, payload.Content, payload.State, payload.Source, time.Now(), payload.DeletedAt, id)
 	if err != nil {
 		return nil, err
 	}
 	return d.FindByID(id)
 }
 
+func (d *Data) Delete(id string) (*Task, error) {
+	removedAt := time.Now()
+	t, err := d.Update(id, UpdateTaskPayload{DeletedAt: &removedAt})
+	if err != nil {
+		return t, err
+	}
+	if t == nil {
+		return nil, fmt.Errorf("registro não encontrado para deleção")
+	}
+	return t, nil
+}
+
 func (d *Data) fromDataToTask(row *sql.Rows) (*Task, error) {
 	var source sql.NullString
 	var updatedAt sql.NullTime
 	var completedAt sql.NullTime
+	var deletedAt sql.NullTime
 
 	t := new(Task)
-	if err := row.Scan(&t.ID, &t.Content, &t.State, &source, &t.CreatedAt, &updatedAt, &completedAt); err != nil {
+	if err := row.Scan(&t.ID, &t.Content, &t.State, &source, &t.CreatedAt, &updatedAt, &completedAt, &deletedAt); err != nil {
 		return nil, err
 	}
 	if source.Valid {
@@ -105,6 +120,10 @@ func (d *Data) fromDataToTask(row *sql.Rows) (*Task, error) {
 	}
 	if completedAt.Valid {
 		t.CompletedAt = &completedAt.Time
+	}
+
+	if deletedAt.Valid {
+		t.DeletedAt = &deletedAt.Time
 	}
 	return t, nil
 }
