@@ -92,7 +92,11 @@ func (d *Data) Update(id string, payload UpdateTaskPayload) (*Task, error) {
 
 func (d *Data) Delete(id string) (*Task, error) {
 	removedAt := time.Now()
-	t, err := d.Update(id, UpdateTaskPayload{DeletedAt: &removedAt})
+	doneState := "done"
+	t, err := d.Update(id, UpdateTaskPayload{
+		DeletedAt: &removedAt,
+		State:     &doneState,
+	})
 	if err != nil {
 		return t, err
 	}
