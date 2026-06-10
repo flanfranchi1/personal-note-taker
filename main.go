@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 )
 
 type Server struct {
@@ -60,6 +61,10 @@ func (s *Server) UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 		http.Error(w, "Invalid request payload", http.StatusBadRequest)
 		return
+	}
+	if payload.State != nil && *payload.State == "done" {
+		now := time.Now()
+		payload.CompletedAt = &now
 	}
 	log.Printf("Received task update request for ID %s: %+v", id, payload)
 	response, err := s.storage.Update(id, payload)

@@ -25,10 +25,11 @@ type TaskRepository interface {
 }
 
 type UpdateTaskPayload struct {
-	Content   *string    `json:"content,omitempty"`
-	State     *string    `json:"state,omitempty"`
-	Source    *string    `json:"source,omitempty"`
-	DeletedAt *time.Time `json:"deleted_at,omitempty"`
+	Content     *string    `json:"content,omitempty"`
+	State       *string    `json:"state,omitempty"`
+	Source      *string    `json:"source,omitempty"`
+	DeletedAt   *time.Time `json:"deleted_at,omitempty"`
+	CompletedAt *time.Time `json:"completed_at,omitempty"`
 }
 
 func NewTask(content string, source *string) *Task {

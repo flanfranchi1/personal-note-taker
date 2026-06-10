@@ -82,8 +82,8 @@ func (d *Data) Create(t *Task) (*Task, error) {
 }
 
 func (d *Data) Update(id string, payload UpdateTaskPayload) (*Task, error) {
-	statement := `UPDATE tasks SET content = COALESCE(?, content), state = COALESCE(?, state), source = COALESCE(?, source), updated_at = ?, deleted_at = COALESCE(?, deleted_at) WHERE id = ?;`
-	_, err := d.db.Exec(statement, payload.Content, payload.State, payload.Source, time.Now(), payload.DeletedAt, id)
+	statement := `UPDATE tasks SET content = COALESCE(?, content), state = COALESCE(?, state), source = COALESCE(?, source), updated_at = ?, deleted_at = COALESCE(?, deleted_at), completed_at = COALESCE(?, completed_at) WHERE id = ?;`
+	_, err := d.db.Exec(statement, payload.Content, payload.State, payload.Source, time.Now(), payload.DeletedAt, payload.CompletedAt, id)
 	if err != nil {
 		return nil, err
 	}
